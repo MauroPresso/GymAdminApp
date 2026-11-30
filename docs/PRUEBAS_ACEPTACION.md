@@ -2,7 +2,7 @@
 
 ## Uso del documento
 
-Este listado define los casos completos de aceptación. La cobertura automatizada y las verificaciones realizadas se registran en [Verificación del código](VERIFICACION.md); no implica que todos los casos manuales estén aprobados. Registrar para cada ejecución commit, entorno, fecha, responsable, datos utilizados, resultado obtenido y enlace o ruta de la evidencia. Los datos deben ser ficticios y las operaciones deben realizarse en una base de prueba.
+Este listado define los casos completos de aceptación. La cobertura automatizada está en `tests/` (pytest contra MySQL real); no implica que todos los casos manuales estén aprobados. Registrar para cada ejecución commit, entorno, fecha, responsable, datos utilizados, resultado obtenido y enlace o ruta de la evidencia. Los datos deben ser ficticios y las operaciones deben realizarse en una base de prueba.
 
 El reloj de prueba se podrá fijar en lunes 2 de noviembre de 2026, zona America/Argentina/Buenos_Aires. Para las comprobaciones semanales también se utilizarán martes 3, jueves 5, viernes 6 y lunes 9 de noviembre. Los precios son datos de prueba definidos en el juego de demostración, no precios reales del gimnasio.
 
@@ -33,7 +33,7 @@ El reloj de prueba se podrá fijar en lunes 2 de noviembre de 2026, zona America
 | T21 Baja lógica | Cerrar visitas, dar de baja al socio y consultar sus movimientos. | No se pierde el historial y se rechazan nuevas contrataciones e ingresos. |
 | T22 Solicitudes concurrentes | Enviar simultáneamente dos ingresos o contrataciones para el mismo socio. | No quedan visitas abiertas duplicadas, cobros duplicados ni períodos superpuestos. Se informa el conflicto de forma controlada. |
 | T23 Reinicio real | Guardar socio, contrato, pago y asistencia; detener y arrancar nuevamente el proceso. | Todos los datos se recuperan desde MySQL y mantienen sus relaciones. |
-| T24 Datos fuera del contexto | Consultar ficha e historiales después del cierre del PersistenceManager. | La vista accede a los datos preparados sin errores de carga de relaciones. |
+| T24 Datos fuera del contexto | Consultar ficha e historiales después de cerrar la sesión de base de datos. | La vista accede a los datos preparados sin errores de carga de relaciones. |
 | T25 Fechas límite | Consultar e ingresar el día del vencimiento y al día siguiente. | El día final está incluido; al día siguiente se requiere otra membresía aplicable. |
 | T26 Búsqueda y filtros | Usar nombre, DNI, número, estado y horizonte de vencimiento. | Resultados coherentes; búsqueda sin coincidencias muestra un estado vacío claro. |
 | T27 Segunda renovación futura | Con una renovación futura ya registrada, enviar una nueva contratación distinta. | Rechazo claro, sin otro pago ni otro período futuro. |
@@ -45,17 +45,17 @@ El reloj de prueba se podrá fijar en lunes 2 de noviembre de 2026, zona America
 |---|---|---|
 | T29 Navegación | Recorrer todas las pantallas desde el menú y desde la ficha. | Enlaces correctos, regreso al listado y referencia del socio coherente. |
 | T30 Presentación | Revisar formularios, tablas, mensajes y comprobante en escritorio y ancho de teléfono. | Texto legible, etiquetas visibles y acciones utilizables; los estados no dependen solo del color. |
-| T31 Equipo limpio | Otro integrante clona el commit, prepara la base y sigue el README. | Compila, ejecuta el enhancer, arranca y completa una operación sin pasos omitidos. |
+| T31 Equipo limpio | Otro integrante clona el commit, prepara la base y sigue el README. | Construye la imagen, arranca y completa una operación sin pasos omitidos. |
 | T32 Error de infraestructura | Ejecutar con base detenida o credenciales inválidas. | Fallo identificable, sin exposición de contraseñas ni confirmación falsa de operaciones. |
 
 ## Automatización prioritaria
 
-Automatizar las fechas y el conteo semanal con reloj fijo; la operación compuesta con su reversión; unicidad y duplicados; herencia y relaciones JDO; carga de datos para las vistas; y control concurrente. Las comprobaciones de interfaz y ejecución limpia complementan esas pruebas. El caso de reversión debe verificar el contenido real de la base, no solamente una llamada a un mock.
+Automatizar las fechas y el conteo semanal con reloj fijo; la operación compuesta con su reversión; unicidad y duplicados; herencia y relaciones; carga de datos para las vistas; y control concurrente. Las comprobaciones de interfaz y ejecución limpia complementan esas pruebas. El caso de reversión debe verificar el contenido real de la base, no solamente una llamada a un mock.
 
 ## Registro de ejecución
 
 | Caso | Commit y entorno | Responsable y fecha | Resultado obtenido | Evidencia |
 |---|---|---|---|---|
-| Ejecución automatizada de la primera versión | Java 17 / Maven 3.9.11 / MySQL 8.4.13 | Asistencia de Codex, 08/11/2026; revisión del grupo pendiente | Ver [resultados y límites](VERIFICACION.md) | Reportes Surefire, Failsafe y generación Doxygen |
+| Versión Python: 61 pruebas automatizadas | Python 3.13 / pytest 9.1.1 / MySQL 8.0.46 | 30/11/2026; revisión pendiente | 61 aprobadas | Salida de `pytest -q` y GitHub Actions (MySQL 8.4) |
 
 La entrega debe identificar los casos aprobados, fallidos o pendientes y las limitaciones conocidas. No se reemplaza evidencia por la presencia de este listado.

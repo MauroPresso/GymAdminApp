@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Vencimientos{% endblock %}
+{% block contenido %}
+<p class="eyebrow">SEGUIMIENTO</p><h1>Vencimientos</h1>
+<form method="get" action="{{ url_for('vencimientos') }}" class="card p-3 my-4"><div class="row g-3 align-items-end">
+  <div class="col-md-5"><label for="estado" class="form-label">Estado de la membresía</label>
+    <select class="form-select" id="estado" name="estado">
+      {% for valor, texto in [('POR_VENCER','Por vencer'),('VIGENTES','Vigentes'),('VENCIDAS','Vencidas'),('SIN_PLAN','Sin plan contratado')] %}
+      <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ texto }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="col-md-4"><label for="dias" class="form-label">Próximos días (solo por vencer)</label>
+    <input class="form-control" id="dias" name="dias" type="number" min="1" max="90" value="{{ dias }}" required></div>
+  <div class="col-md-3"><button class="btn btn-dark">Consultar</button></div>
+</div></form>
+<p class="text-secondary">Se muestran socios activos. El último día del período está incluido.</p>
+{% if not resultados %}
+<p class="estado-vacio">No hay socios para este filtro.</p>
+{% else %}
+<div class="table-responsive card"><table class="table mb-0">
+  <thead><tr><th>Socio</th><th>Plan de referencia</th><th>Vencimiento</th><th>Acción</th></tr></thead>
+  <tbody>
+  {% for r in resultados %}{% set m = r.actual or r.ultimo %}
+    <tr><td>{{ r.socio.nombre_completo }}</td>
+      <td>{{ m.plan.nombre if m else 'Sin plan' }}</td>
+      <td>{{ m.vencimiento | fecha if m else '—' }}</td>
+      <td><a href="{{ url_for('socio_ficha', socio_id=r.socio.id) }}">Ver ficha</a></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endif %}
+{% endblock %}

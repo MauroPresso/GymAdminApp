@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, error_operacion, datos_persona %}
+{% block titulo %}Datos del personal{% endblock %}
+{% block contenido %}
+<p class="eyebrow">PERSONAL</p><h1>{{ 'Editar personal' if id else 'Nuevo integrante' }}</h1>
+<form class="card p-4 my-4" method="post" action="{{ url_for('personal_guardar', empleado_id=id) if id else url_for('personal_crear') }}">
+  {{ csrf() }}{{ error_operacion(error) }}{{ datos_persona(form) }}
+  <div class="row g-3 mt-2">
+    <div class="col-md-4"><label for="tipo" class="form-label">Función</label>
+      <select class="form-select" id="tipo" name="tipo" required><option value="">Seleccione</option>
+        {% for t in tipos %}<option value="{{ t.value }}" {% if form.tipo == t.value %}selected{% endif %}>{{ t.value }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label for="especialidad" class="form-label">Especialidad del entrenador</label>
+      <select class="form-select" id="especialidad" name="especialidad"><option value="">No corresponde</option>
+        {% for e in especialidades %}<option value="{{ e.value }}" {% if form.especialidad == e.value %}selected{% endif %}>{{ e.value }}</option>{% endfor %}
+      </select></div>
+    <div class="col-md-4"><label for="horario" class="form-label">Horario del entrenador</label>
+      <input class="form-control" id="horario" name="horario" value="{{ form.horario or '' }}" maxlength="120" placeholder="Lunes a viernes, 8 a 16"></div>
+  </div>
+  <p class="text-secondary mt-3">Especialidad y horario son obligatorios para entrenadores. La función de entrenador se define al dar de alta.</p>
+  <div class="d-flex gap-3"><button class="btn btn-primary">Guardar personal</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('personal') }}">Cancelar</a></div>
+</form>
+{% endblock %}

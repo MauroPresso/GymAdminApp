@@ -1,0 +1,35 @@
+name: Pruebas y build de la imagen
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  pruebas:
+    runs-on: ubuntu-24.04
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_DATABASE: gymadmin_test
+          MYSQL_USER: gymadmin
+          MYSQL_PASSWORD: gym_ci
+          MYSQL_ROOT_PASSWORD: root_ci
+        ports: [3306:3306]
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot_ci"
+          --health-interval=10s --health-timeout=5s --health-retries=12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Pruebas contra MySQL
+        run: pytest -q
+        env:
+          TEST_DATABASE_URL: mysql+pymysql://gymadmin:gym_ci@127.0.0.1:3306/gymadmin_test?charset=utf8mb4
+      - name: Construir la imagen Docker
+        run: docker build -t mi-primera-app:ci .

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block titulo %}GymAdminApp{% endblock %} · GymAdminApp</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/gym.css') }}">
+</head>
+<body>
+<nav class="navbar navbar-dark bg-dark no-print" aria-label="Navegación principal">
+  <div class="container gap-3 flex-wrap">
+    <a class="navbar-brand fw-bold" href="{{ url_for('inicio') }}">GYM<span class="marca">ADMIN</span></a>
+    <div class="d-flex gap-3 flex-wrap py-2">
+      <a href="{{ url_for('inicio') }}">Inicio</a>
+      <a href="{{ url_for('recepcion') }}">Recepción</a>
+      <a href="{{ url_for('socios') }}">Socios</a>
+      <a href="{{ url_for('personal') }}">Personal</a>
+      <a href="{{ url_for('planes') }}">Planes</a>
+      <a href="{{ url_for('vencimientos') }}">Vencimientos</a>
+    </div>
+  </div>
+</nav>
+<main class="container py-4">
+  {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+    {% if categoria == 'error' %}
+      <div class="alert alert-danger" role="alert">{{ mensaje }}</div>
+    {% else %}
+      <div class="alert alert-success" role="status">{{ mensaje }}</div>
+    {% endif %}
+  {% endfor %}
+  {% block contenido %}{% endblock %}
+</main>
+<footer class="container text-secondary small py-4 no-print">GymAdminApp · Gestión del gimnasio · Python + Flask + MySQL</footer>
+</body>
+</html>

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block titulo %}Comprobante interno{% endblock %}
+{% block contenido %}{% set m = pago.membresia %}
+<article class="card comprobante p-4 p-md-5 mx-auto">
+  <p class="eyebrow">GYMADMINAPP</p><h1 class="h2">Comprobante interno de pago</h1>
+  <p class="text-secondary">No válido como factura fiscal.</p><hr>
+  <dl class="row">
+    <dt class="col-sm-4">Número</dt><dd class="col-sm-8 rompe-texto">{{ pago.numero_comprobante }}</dd>
+    <dt class="col-sm-4">Fecha y hora</dt><dd class="col-sm-8">{{ pago.fecha_hora | fecha_hora_seg }}</dd>
+    <dt class="col-sm-4">Socio</dt><dd class="col-sm-8">{{ m.socio.numero_socio }} · {{ m.socio.nombre_completo }}</dd>
+    <dt class="col-sm-4">DNI</dt><dd class="col-sm-8">{{ m.socio.dni }}</dd>
+    <dt class="col-sm-4">Plan</dt><dd class="col-sm-8">{{ m.plan.nombre }}</dd>
+    <dt class="col-sm-4">Período incluido</dt><dd class="col-sm-8">{{ m.inicio | fecha }} al {{ m.vencimiento | fecha }}</dd>
+    <dt class="col-sm-4">Método</dt><dd class="col-sm-8">{{ pago.metodo.value }}</dd>
+  </dl>
+  <div class="total"><span>Total abonado</span><strong>{{ pago.importe | moneda }}</strong></div>
+  <div class="d-flex gap-3 mt-4 no-print">
+    <button type="button" class="btn btn-primary" onclick="window.print()">Imprimir</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('socio_ficha', socio_id=m.socio.id) }}">Volver a la ficha</a>
+  </div>
+</article>
+{% endblock %}

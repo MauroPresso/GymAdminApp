@@ -1,6 +1,17 @@
-target/
+# Solo entran a la imagen app.py, los módulos, templates/, static/ y requirements.txt
 .git/
 .github/
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+tests/
 docs/
+evidencias/
 *.md
-Doxyfile
+.env
+docker-compose.yml
+requirements-dev.txt
+.gitattributes
+.gitignore

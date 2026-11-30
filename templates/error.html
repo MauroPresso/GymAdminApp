@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block titulo %}Revisar operación{% endblock %}
+{% block contenido %}
+<section class="card p-5 mx-auto comprobante">
+  <p class="eyebrow">REVISAR OPERACIÓN</p>
+  <h1 class="h2">No se pudo completar la solicitud.</h1>
+  <p>{{ mensaje or 'Revisá los datos solicitados o volvé al inicio.' }}</p>
+  <a class="btn btn-primary align-self-start" href="{{ url_for('inicio') }}">Volver al inicio</a>
+</section>
+{% endblock %}

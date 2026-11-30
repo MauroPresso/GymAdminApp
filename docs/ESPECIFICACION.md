@@ -2,13 +2,13 @@
 
 ## Propósito y alcance
 
-Reemplazar el registro en Excel por una aplicación web que permita conocer quién es socio, qué período tiene contratado, qué pagó y si puede ingresar. La primera versión concentra las operaciones de recepción y la administración del personal. Conserva los datos históricos y permite explicar su funcionamiento con las tecnologías de Programación II.
+Reemplazar el registro en Excel por una aplicación web que permita conocer quién es socio, qué período tiene contratado, qué pagó y si puede ingresar. La primera versión concentra las operaciones de recepción y la administración del personal. Conserva los datos históricos y esta versión está escrita en Python con Flask y MySQL.
 
 Se implementarán ABM de socios y personal; consulta de planes; contratación y renovación con pago; registro de ingresos y salidas; búsquedas; ficha del socio; vencimientos; panel de recepción y comprobante interno. Máquinas, reservas de clases, rutinas, sueldos, sucursales, tienda, proveedores y notificaciones por correo quedan fuera de esta versión.
 
 ## Modelo de dominio
 
-Cada entidad persistente tendrá identidad generada, encapsulamiento y constructor compatible con JDO. Los nombres de tablas y columnas se definirán en el mapeo y se verificarán contra MySQL.
+Cada entidad persistente tiene identidad generada por MySQL y se mapea con SQLAlchemy en `modelos.py`. Las reglas que no dependen de la base están en `dominio.py`.
 
 | Entidad | Datos y responsabilidad |
 |---|---|
@@ -25,7 +25,7 @@ TipoEmpleado contiene RECEPCIONISTA, LIMPIEZA y ENTRENADOR. El tipo de Entrenado
 
 Especialidad y MetodoPago serán enumeraciones con los valores previstos por el grupo. No requieren tablas de catálogo mientras no se necesite administrarlos desde una pantalla. MetodoPago contempla EFECTIVO, TRANSFERENCIA y TARJETA.
 
-Se usarán BigDecimal para importes, String para DNI y teléfono, LocalDate para períodos y LocalDateTime para movimientos. El último pago, la vigencia actual y el consumo semanal se consultan o calculan; no se mantienen como copias editables en Socio.
+Se usan `Decimal` para importes, texto para DNI y teléfono, `date` para períodos y `datetime` para movimientos. El último pago, la vigencia actual y el consumo semanal se consultan o calculan; no se mantienen como copias editables en Socio.
 
 ## Relaciones y herencia
 
@@ -39,7 +39,7 @@ Se usarán BigDecimal para importes, String para DNI y teléfono, LocalDate para
 | Socio con Asistencia | Un socio puede tener muchas visitas; cada visita pertenece a un socio. |
 | Membresia con Asistencia | Cada visita referencia la membresía utilizada; debe pertenecer al mismo socio. |
 
-La estrategia implementada es NEW_TABLE para la jerarquía persistente, con identidad y DNI único en la tabla base Persona y referencias de las subclases. Permite centralizar la unicidad del DNI. Es una decisión entre las estrategias trabajadas en la materia. Las pruebas de integración verifican las clases concretas y sus campos; el esquema generado queda como referencia en `db/esquema-referencia.sql`. No se considera validada únicamente por el diagrama.
+La jerarquía usa herencia de tabla por clase (*joined table* en SQLAlchemy): identidad y DNI único en la tabla base `personas` y tablas `socios`, `empleados` y `entrenadores` que referencian esa identidad. Así la unicidad del DNI se controla en un solo lugar. Las tablas se crean al arrancar la aplicación y las pruebas de integración verifican las clases concretas contra MySQL.
 
 ## Reglas de socios y personal
 
@@ -63,7 +63,7 @@ R08. El servicio consulta el plan activo y determina el importe. El formulario n
 
 R09. Cada período se paga completamente en una sola operación. No se incluyen cuotas, saldos, reintegros ni cancelación de períodos cobrados en esta versión. Los importes deben ser positivos.
 
-R10. Crear la membresía y registrar el pago constituye una única transacción JDO, con el mismo PersistenceManager. Si falla una parte, no se confirma ninguna de las dos.
+R10. Crear la membresía y registrar el pago constituye una única transacción de base de datos, en la misma sesión. Si falla una parte, no se confirma ninguna de las dos.
 
 R11. Cada solicitud de contratación tiene una clave única. Reenviar la misma operación no genera otro cobro ni otro período. Una restricción de unicidad respalda el control y la respuesta identifica la operación ya registrada.
 

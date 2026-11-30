@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, error_operacion, datos_persona %}
+{% block titulo %}Datos del socio{% endblock %}
+{% block contenido %}
+<p class="eyebrow">SOCIOS</p><h1>{{ 'Editar socio' if id else 'Nuevo socio' }}</h1>
+<p class="text-secondary">El número se asigna al guardar. Los datos e historiales se conservan al editar.</p>
+<form class="card p-4 mt-4" method="post" action="{{ url_for('socio_guardar', socio_id=id) if id else url_for('socio_crear') }}">
+  {{ csrf() }}{{ error_operacion(error) }}{{ datos_persona(form) }}
+  <div class="d-flex gap-3 mt-4"><button class="btn btn-primary">Guardar socio</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('socio_ficha', socio_id=id) if id else url_for('socios') }}">Cancelar</a></div>
+</form>
+{% endblock %}

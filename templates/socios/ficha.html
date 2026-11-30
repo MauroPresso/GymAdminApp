@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Ficha del socio{% endblock %}
+{% block contenido %}{% set r = ficha.resumen %}{% set s = r.socio %}
+<div class="encabezado">
+  <div><p class="eyebrow">{{ s.numero_socio }}</p><h1>{{ s.nombre_completo }}</h1>
+    <p class="text-secondary">DNI {{ s.dni }} · {{ 'Activo' if s.activo else 'Inactivo' }}</p></div>
+  <div class="d-flex gap-2 flex-wrap no-print">
+    <a class="btn btn-outline-secondary" href="{{ url_for('socio_editar', socio_id=s.id) }}">Editar</a>
+    {% if s.activo %}<a class="btn btn-primary" href="{{ url_for('contrato', socio_id=s.id) }}">Contratar o renovar</a>{% endif %}
+  </div>
+</div>
+<div class="row g-3 my-3">
+  <div class="col-lg-7"><section class="card p-4 h-100"><h2 class="h4">Estado de acceso</h2>
+    <p class="fw-semibold">{{ r.motivo_rechazo or 'Puede ingresar hoy' }}</p>
+    {% if r.actual %}<p>{{ r.actual.plan.nombre }} · Vence <strong>{{ r.actual.vencimiento | fecha }}</strong></p>{% endif %}
+    <p class="mb-0">Días distintos utilizados esta semana: {{ r.dias_consumidos }}</p>
+    <a href="{{ url_for('recepcion', q=s.numero_socio) }}" class="mt-3">Ir a recepción</a></section></div>
+  <div class="col-lg-5"><section class="card p-4 h-100"><h2 class="h4">Datos del socio</h2>
+    <p>Teléfono: {{ s.telefono or 'Sin informar' }}</p>
+    <p>Inscripción: {{ s.fecha_inscripcion | fecha }}</p>
+    <form method="post" action="{{ url_for('socio_estado', socio_id=s.id) }}" class="no-print">{{ csrf() }}
+      <input type="hidden" name="activo" value="{{ 'false' if s.activo else 'true' }}">
+      <button class="btn btn-sm btn-outline-secondary">{{ 'Dar de baja' if s.activo else 'Reactivar socio' }}</button></form>
+  </section></div>
+</div>
+<section class="card p-4 my-4"><h2 class="h4">Membresías</h2>
+  {% if not ficha.membresias %}<p class="text-secondary">Todavía no tiene períodos contratados.</p>{% else %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Plan</th><th>Inicio</th><th>Vencimiento incluido</th><th>Importe acordado</th><th>Días por semana</th></tr></thead>
+    <tbody>{% for m in ficha.membresias %}
+      <tr><td>{{ m.plan.nombre }}</td><td>{{ m.inicio | fecha }}</td><td>{{ m.vencimiento | fecha }}</td>
+        <td>{{ m.precio_acordado | moneda }}</td><td>{{ 'Sin límite' if m.limite_semanal == 0 else m.limite_semanal }}</td></tr>
+    {% endfor %}</tbody></table></div>{% endif %}
+</section>
+<section class="card p-4 my-4"><h2 class="h4">Pagos</h2>
+  {% if not ficha.pagos %}<p class="text-secondary">Todavía no hay pagos registrados.</p>{% else %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Fecha</th><th>Medio</th><th>Importe</th><th>Comprobante</th></tr></thead>
+    <tbody>{% for p in ficha.pagos %}
+      <tr><td>{{ p.fecha_hora | fecha_hora }}</td><td>{{ p.metodo.value }}</td><td>{{ p.importe | moneda }}</td>
+        <td><a href="{{ url_for('comprobante', pago_id=p.id) }}">Ver comprobante</a></td></tr>
+    {% endfor %}</tbody></table></div>{% endif %}
+</section>
+<section class="card p-4 my-4"><h2 class="h4">Asistencias</h2>
+  {% if not ficha.asistencias %}<p class="text-secondary">Todavía no hay visitas registradas.</p>{% else %}
+  <div class="table-responsive"><table class="table">
+    <thead><tr><th>Ingreso</th><th>Salida</th><th>Plan utilizado</th></tr></thead>
+    <tbody>{% for a in ficha.asistencias %}
+      <tr><td>{{ a.ingreso | fecha_hora }}</td><td>{{ 'Visita abierta' if a.abierta else (a.salida | fecha_hora) }}</td>
+        <td>{{ a.membresia.plan.nombre }}</td></tr>
+    {% endfor %}</tbody></table></div>{% endif %}
+</section>
+<a class="no-print" href="{{ url_for('socios') }}">Volver a socios</a>
+{% endblock %}

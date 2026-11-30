@@ -1,0 +1,21 @@
+{% macro error_operacion(error) %}
+  {% if error %}<div class="alert alert-danger" role="alert"><p class="mb-0">{{ error }}</p></div>{% endif %}
+{% endmacro %}
+
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro datos_persona(form) %}
+<div class="row g-3">
+  <div class="col-md-6"><label for="nombre" class="form-label">Nombre</label>
+    <input id="nombre" name="nombre" class="form-control" value="{{ form.nombre or '' }}" maxlength="80" required></div>
+  <div class="col-md-6"><label for="apellido" class="form-label">Apellido</label>
+    <input id="apellido" name="apellido" class="form-control" value="{{ form.apellido or '' }}" maxlength="80" required></div>
+  <div class="col-md-6"><label for="dni" class="form-label">DNI</label>
+    <input id="dni" name="dni" class="form-control" value="{{ form.dni or '' }}" maxlength="18" inputmode="numeric" aria-describedby="dni-ayuda" required>
+    <small id="dni-ayuda" class="text-secondary">De 7 a 9 dígitos; puede incluir puntos.</small></div>
+  <div class="col-md-6"><label for="telefono" class="form-label">Teléfono <span class="text-secondary">(opcional)</span></label>
+    <input id="telefono" name="telefono" class="form-control" value="{{ form.telefono or '' }}" maxlength="32" type="tel"></div>
+</div>
+{% endmacro %}
+
+{% macro limite(valor) %}{% if valor == 0 %}Sin límite semanal{% else %}{{ valor }} días distintos por semana{% endif %}{% endmacro %}

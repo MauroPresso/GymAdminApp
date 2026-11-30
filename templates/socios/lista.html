@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Socios{% endblock %}
+{% block contenido %}
+<div class="encabezado"><div><p class="eyebrow">ADMINISTRACIÓN</p><h1>Socios</h1></div>
+  <a class="btn btn-primary" href="{{ url_for('socio_nuevo') }}">Nuevo socio</a></div>
+<form class="card p-3 my-4" method="get" action="{{ url_for('socios') }}"><div class="row g-3 align-items-end">
+  <div class="col-md-7"><label for="q" class="form-label">Buscar por nombre, apellido, DNI o número</label>
+    <input class="form-control" id="q" name="q" value="{{ q }}" placeholder="Ej.: S000001"></div>
+  <div class="col-md-3"><label for="estado" class="form-label">Estado</label>
+    <select class="form-select" id="estado" name="estado">
+      {% for valor, texto in [('TODOS','Todos'),('ACTIVOS','Activos'),('INACTIVOS','Inactivos')] %}
+      <option value="{{ valor }}" {% if estado == valor %}selected{% endif %}>{{ texto }}</option>
+      {% endfor %}
+    </select></div>
+  <div class="col-md-2"><button class="btn btn-dark w-100">Buscar</button></div>
+</div></form>
+{% if not socios %}
+<div class="estado-vacio">No hay socios que coincidan. Podés cambiar la búsqueda o registrar uno nuevo.</div>
+{% else %}
+<div class="table-responsive card"><table class="table align-middle mb-0">
+  <thead><tr><th>Número</th><th>Socio</th><th>DNI</th><th>Teléfono</th><th>Estado</th><th>Acciones</th></tr></thead>
+  <tbody>
+  {% for s in socios %}
+    <tr><td>{{ s.numero_socio }}</td><td>{{ s.nombre_completo }}</td><td>{{ s.dni }}</td><td>{{ s.telefono }}</td>
+      <td><span class="badge {{ 'text-bg-success' if s.activo else 'text-bg-secondary' }}">{{ 'Activo' if s.activo else 'Inactivo' }}</span></td>
+      <td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('socio_ficha', socio_id=s.id) }}">Ver ficha</a></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block titulo %}Recepción{% endblock %}
+{% block contenido %}
+<div class="encabezado">
+  <div><p class="eyebrow">ACCESOS</p><h1>Recepción</h1>
+    <p class="text-secondary">Los días semanales se cuentan de lunes a domingo.</p></div>
+  <span>{{ hoy | fecha }}</span>
+</div>
+<form method="get" action="{{ url_for('recepcion') }}" class="card p-3 my-4">
+  <label for="q" class="form-label">Buscar socio por nombre, DNI o número</label>
+  <div class="d-flex gap-2"><input class="form-control" id="q" name="q" value="{{ q }}" autofocus>
+    <button class="btn btn-dark">Buscar</button></div>
+</form>
+{% if not resultados %}
+<p class="estado-vacio">No hay coincidencias. Revisá la búsqueda o registrá al socio.</p>
+{% endif %}
+<div class="row g-3">
+  {% for r in resultados %}
+  <div class="col-lg-6"><article class="card p-4 h-100">
+    <div class="d-flex justify-content-between gap-2"><h2 class="h5">{{ r.socio.nombre_completo }}</h2>
+      <span class="text-secondary">{{ r.socio.numero_socio }}</span></div>
+    <p>DNI {{ r.socio.dni }}</p>
+    <p class="fw-semibold">{{ r.motivo_rechazo or 'Puede ingresar hoy' }}</p>
+    <p class="text-secondary">Días utilizados esta semana: {{ r.dias_consumidos }}</p>
+    <div class="d-flex gap-2 flex-wrap mt-auto">
+      {% if not r.visita_abierta %}
+      <form method="post" action="{{ url_for('ingreso', socio_id=r.socio.id) }}">{{ csrf() }}
+        <input type="hidden" name="q" value="{{ q }}">
+        <button class="btn btn-primary" {% if r.motivo_rechazo %}disabled{% endif %}>Registrar ingreso</button></form>
+      {% else %}
+      <form method="post" action="{{ url_for('salida', socio_id=r.socio.id) }}">{{ csrf() }}
+        <input type="hidden" name="q" value="{{ q }}">
+        <button class="btn btn-dark">Registrar salida</button></form>
+      {% endif %}
+      <a class="btn btn-outline-secondary" href="{{ url_for('socio_ficha', socio_id=r.socio.id) }}">Ver ficha</a>
+    </div>
+  </article></div>
+  {% endfor %}
+</div>
+{% endblock %}

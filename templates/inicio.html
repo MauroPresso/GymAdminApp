@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block titulo %}Inicio{% endblock %}
+{% block contenido %}
+<div class="alert alert-primary" role="status" id="bienvenida">
+  <strong>¡Bienvenido a GymAdminApp!</strong> Esta es mi primera aplicación contenerizada:
+  corre dentro de un contenedor Docker, en local y en Azure Container Apps.
+</div>
+<div class="encabezado">
+  <div><p class="eyebrow">GESTIÓN DEL GIMNASIO</p><h1>Todo listo para recibir socios.</h1>
+    <p class="text-secondary">Controlá membresías, registrá visitas y consultá cada historial.</p></div>
+  <span class="badge text-bg-light border">{{ hoy | fecha }}</span>
+</div>
+<section class="row g-3 my-3" aria-label="Indicadores del día">
+  <div class="col-md-4"><div class="card p-4"><p>Socios activos</p><strong class="indicador">{{ panel.activos }}</strong>
+    <a href="{{ url_for('socios', estado='ACTIVOS') }}">Ver socios</a></div></div>
+  <div class="col-md-4"><div class="card p-4"><p>Personas en el gimnasio</p><strong class="indicador">{{ panel.abiertas }}</strong>
+    <a href="{{ url_for('recepcion') }}">Abrir recepción</a></div></div>
+  <div class="col-md-4"><div class="card p-4"><p>Vencen en los próximos 7 días</p><strong class="indicador">{{ panel.proximos }}</strong>
+    <a href="{{ url_for('vencimientos') }}">Revisar vencimientos</a></div></div>
+</section>
+<section class="card p-4 mt-4"><h2 class="h4">Acciones frecuentes</h2>
+  <div class="d-flex gap-3 flex-wrap mt-3">
+    <a class="btn btn-primary" href="{{ url_for('recepcion') }}">Registrar una visita</a>
+    <a class="btn btn-outline-primary" href="{{ url_for('socio_nuevo') }}">Dar de alta un socio</a>
+    <a class="btn btn-outline-secondary" href="{{ url_for('planes') }}">Consultar planes</a>
+  </div>
+</section>
+{% endblock %}

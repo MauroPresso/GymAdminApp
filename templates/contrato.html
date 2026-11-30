@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, error_operacion, limite %}
+{% block titulo %}Contratar o renovar{% endblock %}
+{% block contenido %}
+<p class="eyebrow">MEMBRESÍAS Y PAGOS</p><h1>Contratar o renovar</h1>
+<p class="text-secondary">{{ socio.numero_socio }} · {{ socio.nombre_completo }}</p>
+{% if bloqueo %}<div class="alert alert-warning" role="alert">{{ bloqueo }}</div>{% endif %}
+{% if opciones %}
+<form method="post" action="{{ url_for('contratar', socio_id=socio.id) }}" class="card p-4 my-4">
+  {{ csrf() }}{{ error_operacion(error) }}
+  <input type="hidden" name="clave_operacion" value="{{ form.clave_operacion }}">
+  <fieldset><legend class="h4">Elegí el plan</legend>
+    {% for o in opciones %}
+    <div class="opcion-plan">
+      <input type="radio" id="plan{{ o.plan.id }}" name="plan_id" value="{{ o.plan.id }}" required
+             {% if form.plan_id == o.plan.id %}checked{% endif %}>
+      <label for="plan{{ o.plan.id }}"><strong>{{ o.plan.nombre }}</strong> · {{ o.plan.precio | moneda }}<br>
+        {{ o.inicio | fecha }} al {{ o.vencimiento | fecha }} inclusive<br>
+        <small>{{ limite(o.plan.limite_semanal) }}</small></label>
+    </div>
+    {% endfor %}
+  </fieldset>
+  <label for="metodo" class="form-label mt-4">Método del pago recibido</label>
+  <select class="form-select" id="metodo" name="metodo" required>
+    <option value="">Seleccione</option>
+    {% for m in metodos %}<option value="{{ m.value }}" {% if form.metodo == m.value %}selected{% endif %}>{{ m.value }}</option>{% endfor %}
+  </select>
+  <p class="text-secondary mt-3">Se registra un único pago completo. Verificá el plan y el medio antes de confirmar.</p>
+  <button class="btn btn-primary align-self-start">Confirmar contratación y pago</button>
+</form>
+{% elif not bloqueo %}
+<p class="estado-vacio">No hay planes disponibles.</p>
+{% endif %}
+<a href="{{ url_for('socio_ficha', socio_id=socio.id) }}">Volver a la ficha</a>
+{% endblock %}
