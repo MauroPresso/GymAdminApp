@@ -1,0 +1,53 @@
+# Uso:
+#   docker compose up -d --build              -> MySQL + app en http://127.0.0.1:8080
+#   docker compose --profile tests run --rm tests   -> pruebas unitarias + integración contra MySQL
+#   docker compose down -v                    -> apaga todo y borra la base
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root_local
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - ./db/crear-bases.sql:/docker-entrypoint-initdb.d/01-crear-bases.sql:ro
+      - ./docker/02-permisos.sql:/docker-entrypoint-initdb.d/02-permisos.sql:ro
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-proot_local"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      GYM_DB_URL: jdbc:mysql://mysql:3306/gymadmin?connectionTimeZone=America/Argentina/Buenos_Aires
+      GYM_DB_USER: gymadmin
+      GYM_DB_PASSWORD: gym_local
+    ports:
+      # Solo localhost: la app no tiene login, no la expongas a la red.
+      - "127.0.0.1:8080:8080"
+
+  tests:
+    profiles: ["tests"]
+    image: maven:3.9-eclipse-temurin-17
+    working_dir: /app
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      GYM_TEST_DB_URL: jdbc:mysql://mysql:3306/gymadmin_test?connectionTimeZone=America/Argentina/Buenos_Aires
+      GYM_TEST_DB_USER: gymadmin
+      GYM_TEST_DB_PASSWORD: gym_local
+      TZ: America/Argentina/Buenos_Aires
+    volumes:
+      - .:/app
+      - maven-cache:/root/.m2
+    command: ["mvn", "-B", "clean", "verify", "-Pmysql-it"]
+
+volumes:
+  mysql-data:
+  maven-cache:
