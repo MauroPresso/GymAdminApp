@@ -132,7 +132,7 @@ Alternativa con un solo comando: crear un archivo `.env` (no se versiona) con `D
 
 | Repositorio | Tag | ID | Tamaño |
 |---|---|---|---|
-| mi-primera-app | v1 | `________` | `____ MB` |
+| mi-primera-app | v1 | `d34990d49ef0` | 254 MB |
 
 > **Mac con Apple Silicon (M1/M2/M3):** construir con `docker build --platform linux/amd64 -t mi-primera-app:v1 .`. Si no, la imagen sale para ARM y Container Apps no la puede ejecutar.
 

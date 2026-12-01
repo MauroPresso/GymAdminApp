@@ -18,7 +18,7 @@ COPY templates ./templates
 COPY static ./static
 
 # No correr como root dentro del contenedor.
-RUN useradd --system --uid 10001 gym
+RUN useradd --system --create-home --uid 10001 gym
 USER gym
 
 EXPOSE 5000
