@@ -57,6 +57,7 @@ GymAdminApp/
 ├── tests/               # 61 pruebas (reglas, MySQL real y rutas web)
 ├── docs/                # Especificación y casos de aceptación
 ├── evidencias/          # Capturas del laboratorio
+├── .claude/skills/      # Automatizaciones para Claude Code: probar-local, desplegar-azure y limpiar-azure
 └── README.md
 ```
 
@@ -105,7 +106,11 @@ docker network create gymnet
 docker run -d --name mi-mysql --network gymnet `
   -e MYSQL_RANDOM_ROOT_PASSWORD=yes -e MYSQL_DATABASE=gymadmin `
   -e MYSQL_USER=gymadmin -e MYSQL_PASSWORD=$DB_PASSWORD `
+  --health-cmd "mysqladmin ping -h 127.0.0.1 --silent" --health-interval 5s --health-retries 40 `
   -v gym-mysql-data:/var/lib/mysql mysql:8.4
+
+# Esperar a que MySQL acepte conexiones (la primera vez tarda unos 30 a 60 segundos)
+do { Start-Sleep 3; $estado = docker inspect -f "{{.State.Health.Status}}" mi-mysql; $estado } until ($estado -eq "healthy")
 
 # 3. Ejecutar la app publicando el puerto 5000
 docker run -d --name mi-app --network gymnet -p 5000:5000 `
@@ -114,7 +119,7 @@ docker run -d --name mi-app --network gymnet -p 5000:5000 `
 
 # 4-5. Estado y logs  -> evidencias/02-contenedor-local.png
 docker ps
-docker logs mi-app        # la primera vez puede mostrar "La base todavía no responde" mientras MySQL arranca
+docker logs mi-app        # gunicorn escuchando en 0.0.0.0:5000, sin errores
 
 # Probar las tres rutas  -> evidencias/03-app-local.png
 curl.exe http://localhost:5000/health
@@ -298,21 +303,31 @@ Completar con los resultados reales. Las capturas van en `evidencias/`.
 
 | # | Prueba | Esperado | Obtenido | Evidencia |
 |---|---|---|---|---|
-| 1 | `docker images mi-primera-app` | Imagen `v1` listada | | 01-imagen-docker.png |
-| 2 | `docker ps` / `docker logs mi-app` | `mi-app` y `mi-mysql` en estado `Up`; log de gunicorn escuchando en 5000 | | 02-contenedor-local.png |
-| 3 | `http://localhost:5000/` | Panel con el aviso de bienvenida | | 03-app-local.png |
-| 4 | `http://localhost:5000/health` | `{"status":"healthy"}`, HTTP 200 | | 03-app-local.png |
-| 5 | `http://localhost:5000/hostname` | ID corto del contenedor (igual al de `docker ps`) | | 03-app-local.png |
-| 6 | Alta de un socio, reinicio de `mi-app`, consulta | El socio sigue en la lista (datos en MySQL) | | — |
-| 7 | `az acr repository show-tags` | Tag `v1` en `mi-primera-app` | | 04-repositorio-acr.png |
-| 8 | `az containerapp show` | Puerto 5000, ingress externo, réplicas 0..1 | | 05-container-app.png |
-| 9 | `https://<fqdn>/`, `/health`, `/hostname` | Bienvenida, `healthy`, nombre de la réplica | | 06-app-azure.png |
+| 1 | `docker images mi-primera-app` | Imagen `v1` listada | ✅ `mi-primera-app:v1`, ID `d34990d49ef0`, 254 MB | 01-imagen-docker.png |
+| 2 | `docker ps` / `docker logs mi-app` | `mi-app` y `mi-mysql` en estado `Up`; log de gunicorn escuchando en 5000 | ✅ Ambos `Up`, puerto `0.0.0.0:5000->5000/tcp`; gunicorn en `0.0.0.0:5000` | 02-contenedor-local.png |
+| 3 | `http://localhost:5000/` | Panel con el aviso de bienvenida | ✅ HTTP 200 con el aviso de bienvenida | 03-app-local.png |
+| 4 | `http://localhost:5000/health` | `{"status":"healthy"}`, HTTP 200 | ✅ `{"status":"healthy"}`, HTTP 200 | 03-app-local.png |
+| 5 | `http://localhost:5000/hostname` | ID corto del contenedor (igual al de `docker ps`) | ✅ `de1e8d952246`, igual al CONTAINER ID de `mi-app` | 03-app-local.png |
+| 6 | Alta de un socio, reinicio de `mi-app`, consulta | El socio sigue en la lista (datos en MySQL) | ✅ El socio de prueba sigue registrado después de `docker restart mi-app` | — |
+| 7 | `az acr repository show-tags` | Tag `v1` en `mi-primera-app` | Pendiente (Azure) | 04-repositorio-acr.png |
+| 8 | `az containerapp show` | Puerto 5000, ingress externo, réplicas 0..1 | Pendiente (Azure) | 05-container-app.png |
+| 9 | `https://<fqdn>/`, `/health`, `/hostname` | Bienvenida, `healthy`, nombre de la réplica | Pendiente (Azure) | 06-app-azure.png |
 
 Comprobar el código HTTP en PowerShell: `(Invoke-WebRequest http://localhost:5000/health).StatusCode` debe devolver `200`.
 
 ## 9. Problemas encontrados, diagnóstico y solución
 
-Registrar acá los problemas reales. Estos son los más probables con este stack:
+### Problemas encontrados en la parte local
+
+| Síntoma | Diagnóstico | Solución |
+|---|---|---|
+| `docker logs mi-app` mostraba `Control server error: [Errno 13] Permission denied: '/home/gym'` | gunicorn 27 abre un socket de control en el home del usuario, y `useradd --system` crea el usuario `gym` sin carpeta personal | Crear el usuario con `useradd --system --create-home --uid 10001 gym` en el `Dockerfile` y reconstruir la imagen. El aviso desapareció y el socket quedó en `/home/gym/.gunicorn/gunicorn.ctl` |
+| Tres líneas `La base todavía no responde ... Connection refused` al arrancar | La app arrancaba antes de que MySQL terminara de inicializarse. La app ya reintentaba cada 3 segundos y conectaba sola, pero los errores ensuciaban los logs | Se agregó un chequeo de salud al contenedor de MySQL (`--health-cmd "mysqladmin ping -h 127.0.0.1"`) y la app se inicia recién cuando el estado es `healthy`. Se usa `-h 127.0.0.1` porque durante la inicialización MySQL levanta un servidor temporal sin red, y así el chequeo no da un falso positivo. Los reintentos de la app quedan como resguardo |
+| Después de corregir el `Dockerfile`, `/hostname` seguía devolviendo el ID del contenedor anterior | El contenedor viejo seguía corriendo con la imagen anterior: reconstruir la imagen no modifica los contenedores que ya existen | Recrear los contenedores después de cada build (`docker rm -f mi-app mi-mysql` y volver a `docker run`) y comparar el hostname con el CONTAINER ID de `docker ps` antes de sacar evidencias |
+
+### Otros problemas posibles
+
+Estos son los más probables con este stack, sobre todo en Azure:
 
 | Síntoma | Diagnóstico | Solución |
 |---|---|---|
@@ -364,5 +379,21 @@ Los logs de consola muestran lo que escribe la app: cada solicitud con su códig
 
 ## 12. Conclusiones
 
-*(Completar al terminar: qué aprendiste, qué te costó, qué harías distinto.)*
-La misma imagen corrió igual en local y en Azure. Lo único que cambió entre entornos fue la configuración, inyectada por variables de entorno y secretos: dónde está MySQL, si usa TLS, el puerto, el ingress, las réplicas y la identidad. Separar el estado (MySQL) del cómputo (contenedor) permitió escalar a cero sin perder datos. Los pasos siguientes para un uso real serían agregar autenticación, llevar la base a una red privada y automatizar el despliegue con GitHub Actions.
+### Parte local
+
+- **Imagen y contenedor son cosas distintas, y eso tiene consecuencias prácticas.** Al corregir el `Dockerfile` reconstruí la imagen, pero `/hostname` seguía devolviendo el ID del contenedor viejo: el contenedor que ya estaba corriendo no se entera de que hay una imagen nueva. Desde entonces, después de cada build recreo los contenedores y verifico el hostname contra `docker ps` antes de sacar evidencias.
+- **Dentro de un contenedor, "escuchar en localhost" no alcanza.** El tráfico publicado con `-p 5000:5000` entra por la interfaz de red del contenedor, no por su loopback, así que la app tiene que escuchar en `0.0.0.0`.
+- **Una app con base de datos son dos contenedores que se tienen que coordinar.** La app y MySQL se comunican por una red de Docker (`gymnet`) usando el nombre del contenedor como host, y MySQL no publica su puerto hacia afuera. La app arrancaba antes de que MySQL estuviera listo; ya reintentaba sola, pero agregar un chequeo de salud (`healthy`) y arrancarla recién después dejó los logs limpios.
+- **Los logs son la primera herramienta de diagnóstico.** El aviso de permisos de gunicorn sobre `/home/gym` no rompía nada, pero mostraba que el usuario sin privilegios se creaba sin carpeta personal. Correr como usuario no root es una buena práctica, y hay que darle a ese usuario lo mínimo que necesita.
+- **La configuración va por variables de entorno, nunca dentro de la imagen.** La misma imagen sirve para cualquier entorno porque el host de la base, el usuario y la contraseña se pasan al ejecutar el contenedor. Ninguna contraseña quedó escrita en el repositorio.
+- **Separar el estado del cómputo.** Los datos viven en MySQL y no en el contenedor de la app: reiniciar `mi-app` no pierde información (prueba 6).
+- **Reescribir la aplicación en Python + Flask** para seguir el stack del enunciado me obligó a entender cada regla de negocio de GymAdminApp y a dejarla cubierta con pruebas automatizadas (61, contra MySQL real).
+- **Automatizar las verificaciones repetibles ahorra tiempo y errores.** Dejé una automatización (`.claude/skills/probar-local`) que construye, levanta, prueba y verifica la persistencia en un solo paso, y GitHub Actions corre las pruebas y el `docker build` en cada push.
+
+### Parte Azure
+
+*(Completar al terminar las actividades C, D y E: qué aportó cada servicio, cómo resultó la autenticación con Managed Identity, el comportamiento con 0 réplicas y los problemas encontrados.)*
+
+### Próximos pasos
+
+Para un uso real faltaría agregar autenticación de usuarios, llevar la base de datos a una red privada en lugar de exponerla a los servicios de Azure, y automatizar el despliegue desde GitHub Actions.
